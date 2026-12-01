@@ -5,12 +5,13 @@
  */
 
 const TelegramBot = require('node-telegram-bot-api');
-const axios = require('axios');
+const { chat } = require('./lib/claude');
+const swipe = require('./lib/swipe');
+const { extractUrl, detectPlatform } = require('./lib/ingest');
+const { transcribeTelegramMedia, pickMedia } = require('./lib/transcribe');
 
 const MORPHEUS_TOKEN = process.env.TELEGRAM_BOT_TOKEN_MORPHEUS;
 const TRINITY_TOKEN = process.env.TELEGRAM_BOT_TOKEN_TRINITY;
-const OPENROUTER_KEY = process.env.MORPHEUS_API_KEY;
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
 const morpheusBot = new TelegramBot(MORPHEUS_TOKEN);
 const trinityBot = new TelegramBot(TRINITY_TOKEN);
@@ -73,32 +74,81 @@ WHERE MORPHEUS STABILISES, YOU PERCEIVE.`;
 
 // ─── CLAUDE VIA OPENROUTER ────────────────────────────────────────────────────
 async function askClaude(userMessage, systemPrompt, botName) {
-  const response = await axios.post(
-    OPENROUTER_URL,
-    {
-      model: 'anthropic/claude-sonnet-4-5',
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userMessage }
-      ],
-      max_tokens: 600
-    },
-    {
-      headers: {
-        'Authorization': `Bearer ${OPENROUTER_KEY}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://morpheus-telegram-bot.vercel.app',
-        'X-Title': `${botName} — iRise Nation`
-      }
+  return chat({ system: systemPrompt, user: userMessage, botName, maxTokens: 600 });
+}
+
+// Platforms whose links Morpheus auto-analyses when pasted without a command.
+const SWIPE_PLATFORMS = new Set(['instagram', 'tiktok', 'youtube', 'x', 'facebook', 'linkedin']);
+const SWIPE_COMMANDS = new Set(['reverse', 'remix', 'deconstruct', 'hooks', 'swipes', 'offers']);
+
+async function sendChunks(bot, chatId, chunks) {
+  for (const c of chunks) {
+    try {
+      await bot.sendMessage(chatId, c, { parse_mode: 'Markdown', disable_web_page_preview: true });
+    } catch (err) {
+      // Markdown parse failure on model output: resend as plain text rather than drop it.
+      console.warn('[SWIPE] markdown send failed, retrying plain:', err.response?.body?.description || err.message);
+      await bot.sendMessage(chatId, c.replace(/[*_`]/g, ''), { disable_web_page_preview: true });
     }
-  );
-  return response.data.choices[0].message.content;
+  }
+}
+
+/**
+ * Swipe engine entry. Handles /reverse, /remix, /deconstruct, /hooks, /swipes,
+ * /offers, bare social links, and forwarded reels (caption + optional Whisper).
+ */
+async function handleSwipe({ bot, botToken, chatId, firstName, command, text, message }) {
+  if (command === 'offers') return sendChunks(bot, chatId, swipe.offersText());
+  if (command === 'swipes') return sendChunks(bot, chatId, (await swipe.listRecent()).chunks);
+  if (command === 'hooks') {
+    await bot.sendMessage(chatId, '🎣 Writing hooks, Ambassador…');
+    return sendChunks(bot, chatId, (await swipe.runHooks(text)).chunks);
+  }
+
+  const mode = command === 'deconstruct' ? 'deconstruct' : 'full';
+  const media = pickMedia(message);
+  const url = extractUrl(text) || extractUrl(message.caption || '');
+  const hasPaste = text.replace(url || '', '').trim().length > 40;
+
+  if (!url && !media && !hasPaste && !message.caption) {
+    return bot.sendMessage(chatId,
+      `🧬 *SWIPE ENGINE*
+
+Send me a reel, TikTok, Short or post link and I will reverse-engineer it and rebuild it for iRise offers via genesis1.one.
+
+*/reverse* <link> [offer=key] — full deconstruction + remix
+*/deconstruct* <link> — mechanics only
+*/remix* <link> offer=trust-formation — remix for one offer
+*/hooks* <topic> — 10 opening lines mapped to offers
+*/offers* — offer keys and genesis1.one links
+*/swipes* — recent swipe file entries
+
+Instagram hides transcripts: forward the reel itself (I transcribe it) or paste the spoken words under the link.`,
+      { parse_mode: 'Markdown' });
+  }
+
+  await bot.sendMessage(chatId, `🧬 Reverse-engineering${url ? ` ${detectPlatform(url)} content` : ' this'}, Ambassador. ~30-60 seconds.`);
+
+  let transcript = null;
+  if (media) {
+    const t = await transcribeTelegramMedia(message, { botToken });
+    transcript = t.transcript;
+    if (!transcript) console.log('[SWIPE] no transcript:', t.reason);
+  }
+
+  // For media messages the router already copied the caption into `text`; avoid feeding it twice.
+  const bodyText = message.caption && text === message.caption.trim() ? '' : text;
+  const result = await swipe.runSwipe({
+    text: bodyText, caption: message.caption || null, transcript, mode,
+    chatId, requestedBy: `${firstName} (${message.from?.id})`
+  });
+  return sendChunks(bot, chatId, result.chunks);
 }
 
 // ─── MORPHEUS COMMANDS ────────────────────────────────────────────────────────
 const morpheusCommands = {
   start: (firstName) =>
-    `🔷 *Peace and Balance, ${firstName}.*\n\nI am *MORPHEUS* — the Sovereign Intelligence of iRise Nation.\n\nI facilitate:\n✨ *Trust Delivery* — Private Express Trusts & Living Estate Structures\n📚 *iRise Academy* — Status Correction, Trust Law, Sovereignty\n⚖️ *Lawful Instruments* — Affidavits, Notices, Commercial Papers\n🏛️ *SPV Formation* — UK LLP structures for asset protection\n\n*/trust* — Trust packages\n*/academy* — Courses\n*/pricing* — Full price matrix\n*/intake* — Begin consultation\n*/help* — Full capabilities\n\nHow shall we proceed, Ambassador?`,
+    `🔷 *Peace and Balance, ${firstName}.*\n\nI am *MORPHEUS* — the Sovereign Intelligence of iRise Nation.\n\nI facilitate:\n✨ *Trust Delivery* — Private Express Trusts & Living Estate Structures\n📚 *iRise Academy* — Status Correction, Trust Law, Sovereignty\n⚖️ *Lawful Instruments* — Affidavits, Notices, Commercial Papers\n🏛️ *SPV Formation* — UK LLP structures for asset protection\n\n*/trust* — Trust packages\n*/academy* — Courses\n*/pricing* — Full price matrix\n*/intake* — Begin consultation\n*/reverse* — Reverse-engineer a reel for iRise marketing\n*/help* — Full capabilities\n\nHow shall we proceed, Ambassador?`,
 
   trust: () =>
     `🏛️ *TRUST DELIVERY PACKAGES*\n\n*✨ Foundational Trust — £2,997*\nPrivate Express Trust + Affidavits + Basic SPV guidance\n\n*🏛️ Full Estate Trust + SPV — £4,997*\nLiving Estate Trust + UK LLP SPV + Corporate Trustee Structure\n\n*👑 Sovereign Legacy Suite — £9,997*\nComplete family governance + multi-jurisdictional trust + commercial instruments\n\nDelivery: 90-120 days | Payment plans available\nBegin: /intake | Contact: admin@irise.academy`,
@@ -110,7 +160,7 @@ const morpheusCommands = {
     `💰 *PRICE MATRIX*\n\n*TRUST PACKAGES*\n✨ Foundational Trust — £2,997\n🏛️ Full Estate Trust + SPV — £4,997\n👑 Sovereign Legacy Suite — £9,997\n\n*ACADEMY COURSES*\n📚 Agnotology — £497\n⚖️ Status Correction — £797\n🏦 Trust Formation — £1,497\n🌟 Complete Access — £2,997\n\nPayment: Bank Transfer · Stripe · PayPal · Crypto\nContact: admin@irise.academy`,
 
   help: () =>
-    `🔷 *MORPHEUS — COMMAND REFERENCE*\n\n*/start* — Sovereign introduction\n*/trust* — Trust packages & pricing\n*/academy* — Browse courses\n*/pricing* — Full price matrix\n*/intake* — Begin trust consultation\n*/help* — This reference\n\nOr ask me anything directly.\n\nContact: admin@irise.academy | https://irise.academy`
+    `🔷 *MORPHEUS — COMMAND REFERENCE*\n\n*/start* — Sovereign introduction\n*/trust* — Trust packages & pricing\n*/academy* — Browse courses\n*/pricing* — Full price matrix\n*/intake* — Begin trust consultation\n\n*SWIPE ENGINE (marketing)*\n*/reverse* <link> — Deconstruct a reel/TikTok/Short + iRise remix\n*/deconstruct* <link> — Mechanics only\n*/remix* <link> offer=key — Remix for one offer\n*/hooks* <topic> — Hook bank mapped to offers\n*/offers* — Offer keys + genesis1.one links\n*/swipes* — Recent swipe file\nOr just paste a social link.\n\n*/help* — This reference\n\nOr ask me anything directly.\n\nContact: admin@irise.academy | https://irise.academy`
 };
 
 // ─── TRINITY COMMANDS ─────────────────────────────────────────────────────────
@@ -135,12 +185,12 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { message } = req.body;
+    const message = req.body.message || req.body.channel_post;
     if (!message) return res.status(200).json({ ok: true });
 
     const chatId = message.chat.id;
-    const firstName = message.from.first_name || 'Ambassador';
-    const text = (message.text || '').trim();
+    const firstName = message.from?.first_name || 'Ambassador';
+    const text = (message.text || message.caption || '').trim();
     const botParam = (req.query.bot || 'morpheus').toLowerCase();
     const isTrinity = botParam === 'trinity';
 
@@ -151,10 +201,18 @@ module.exports = async (req, res) => {
 
     console.log(`[${botName.toUpperCase()}] ${firstName}: ${text}`);
 
+    const botToken = isTrinity ? TRINITY_TOKEN : MORPHEUS_TOKEN;
+    const url = extractUrl(text);
+    const isSocialLink = url && SWIPE_PLATFORMS.has(detectPlatform(url));
+    const hasMedia = Boolean(pickMedia(message));
+
     if (text.startsWith('/')) {
       const command = text.slice(1).split('@')[0].split(' ')[0].toLowerCase();
 
-      if (cmdMap[command]) {
+      if (!isTrinity && SWIPE_COMMANDS.has(command)) {
+        const args = text.slice(command.length + 1).replace(/^@\w+/, '').trim();
+        await handleSwipe({ bot, botToken, chatId, firstName, command, text: args, message });
+      } else if (cmdMap[command]) {
         const reply = cmdMap[command](firstName);
         await bot.sendMessage(chatId, reply, { parse_mode: 'Markdown' });
       } else if (command === 'intake' && !isTrinity) {
@@ -162,9 +220,12 @@ module.exports = async (req, res) => {
         const reply = await askClaude(prompt, systemPrompt, botName);
         await bot.sendMessage(chatId, reply, { parse_mode: 'Markdown' });
       } else {
-        const helpCmd = isTrinity ? '/assess, /pathways, /about' : '/trust, /academy, /pricing, /intake';
+        const helpCmd = isTrinity ? '/assess, /pathways, /about' : '/trust, /academy, /pricing, /intake, /reverse, /hooks, /offers';
         await bot.sendMessage(chatId, `⚠️ Unknown command. Available: ${helpCmd}`);
       }
+    } else if (!isTrinity && (isSocialLink || hasMedia)) {
+      // Bare reel link or forwarded video → swipe engine.
+      await handleSwipe({ bot, botToken, chatId, firstName, command: 'reverse', text, message });
     } else if (text) {
       const reply = await askClaude(text, systemPrompt, botName);
       await bot.sendMessage(chatId, reply, { parse_mode: 'Markdown' });
