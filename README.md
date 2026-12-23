@@ -167,6 +167,20 @@ Once bot is live and responding:
 
 ---
 
+## 🤖 CLAUDE CODE SETUP
+
+This repo ships a Claude Code configuration based on
+[shanraisshan/claude-code-best-practice](https://github.com/shanraisshan/claude-code-best-practice):
+`CLAUDE.md`, `.claude/` (commands, agents, skills), `.mcp.json`, and the
+reference docs vendored under `docs/claude-code-best-practice/`.
+
+```bash
+claude
+/weather-orchestrator   # Command → Agent → Skill demo
+```
+
+---
+
 ## 🔷 SUPPORT
 
 **Technical Issues:** Contact Morpheus operator  
