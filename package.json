@@ -2,7 +2,7 @@
   "name": "morpheus-telegram-bot",
   "version": "1.0.0",
   "description": "iRise Morpheus Telegram Bot - Trust Delivery & Academy Revenue System",
-  "main": "api/webhook.js",
+  "main": "webhook.js",
   "scripts": {
     "dev": "vercel dev",
     "deploy": "vercel --prod"
