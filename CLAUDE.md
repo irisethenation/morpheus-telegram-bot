@@ -20,7 +20,8 @@ marketing operation for iRise Nation and iRise Academy.
 - Weekly plans go in `marketing/calendar/<monday>.md`; finished or unscheduled posts in `marketing/outbox/`.
 - Scheduling goes through the Blotato MCP connector declared in `.mcp.json` (OAuth; run `/mcp` and authenticate).
   Nothing is scheduled or published without an explicit yes in the conversation.
-- Voice, narration and voice cloning go through the ElevenLabs MCP server in `.mcp.json` (account
-  globalexecutivemarketing@gmail.com). The key comes from the `ELEVENLABS_API_KEY` environment variable or the environment's
-  network secret for `api.elevenlabs.io`. Never commit it or ask for it in chat. Audio output goes to
-  `marketing/audio/`, which is gitignored.
+- Voice, narration and voice cloning go through ElevenLabs' hosted MCP server declared in `.mcp.json` (OAuth sign-in
+  as globalexecutivemarketing@gmail.com; run `/mcp` and authenticate). The 14 ElevenLabs skills live in
+  `.agents/skills/` and are symlinked into `.claude/skills/`. An SDK key, only for code, lives in the gitignored
+  `.env` as `ELEVENLABS_API_KEY`. Never commit it or ask for it in chat. Audio output goes to `marketing/audio/`,
+  which is gitignored.

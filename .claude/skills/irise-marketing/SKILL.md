@@ -68,8 +68,8 @@ Visuals and video, pick by format:
 | Instagram single image or quote card | `canva:canva-instagram-post` |
 | Carousel set | `canva:canva-social-media-campaign`, resize with `canva:canva-resize-for-social-media` |
 | YouTube thumbnail | `canva:canva-thumbnail-maker` |
-| Narration, voiceover, voice clone of the operator, Morpheus and Trinity bot voices, dubbing, sound effects | ElevenLabs MCP (`mcp__elevenlabs__*`: text_to_speech, voice_clone, speech_to_speech, text_to_sound_effects, isolate_audio). Account: globalexecutivemarketing@gmail.com. Output lands in `marketing/audio/` (gitignored). Fall back to `creative-claw:creativeclaw-generate-voiceover` only if ElevenLabs is not connected. |
-| Transcribe a recording before repurposing | ElevenLabs `speech_to_text`, or `youtube-transcriber` for a public YouTube link |
+| Narration, voiceover, voice clone of the operator, Morpheus and Trinity bot voices, dubbing, sound effects | ElevenLabs hosted MCP (`mcp__elevenlabs__*`) with the `text-to-speech`, `voice-changer`, `voice-isolator`, `sound-effects`, `music` and `dubbing` skills in this repo. Account: globalexecutivemarketing@gmail.com. Output lands in `marketing/audio/` (gitignored). Fall back to `creative-claw:creativeclaw-generate-voiceover` only if ElevenLabs is not connected. |
+| Transcribe a recording before repurposing | ElevenLabs `speech-to-text` skill (Scribe), or `youtube-transcriber` for a public YouTube link |
 | Faceless or narrated vertical video | `creative-claw:creativeclaw-plan-video` then `creative-claw:creativeclaw-generate-video`, with the ElevenLabs track from the row above |
 | Reels from an existing long recording | `creative-claw:creativeclaw-create-reels` |
 | Creator-style ad | `creative-claw:creativeclaw-create-ugc-ad` |
