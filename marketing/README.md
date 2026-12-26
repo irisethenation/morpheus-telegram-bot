@@ -16,7 +16,7 @@ This folder is the working area for the Blotato marketing skills and the `irise-
 2. **Connect the Blotato MCP.** `.mcp.json` already declares it. In Claude Code run `/mcp`, choose
    `blotato > Authenticate`, approve in the browser, then restart Claude Code. MCP access needs a paid Blotato plan.
    In the claude.ai web app or Cowork, add it under Customize > Connectors with URL `https://mcp.blotato.com/mcp`.
-3. **Connect ElevenLabs** (account: iriseadvocacy@gmail.com). `.mcp.json` runs the official `elevenlabs-mcp`
+3. **Connect ElevenLabs** (account: globalexecutivemarketing@gmail.com). `.mcp.json` runs the official `elevenlabs-mcp`
    server through `uvx` and reads the key from the `ELEVENLABS_API_KEY` environment variable, never from the repo.
    - Sign in at https://elevenlabs.io with that account, open Settings > API Keys, create a key named `claude-code`.
    - Locally: put `ELEVENLABS_API_KEY=...` in your shell profile or a `.env` you load before starting Claude Code

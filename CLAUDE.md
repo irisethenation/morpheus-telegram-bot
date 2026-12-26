@@ -21,6 +21,6 @@ marketing operation for iRise Nation and iRise Academy.
 - Scheduling goes through the Blotato MCP connector declared in `.mcp.json` (OAuth; run `/mcp` and authenticate).
   Nothing is scheduled or published without an explicit yes in the conversation.
 - Voice, narration and voice cloning go through the ElevenLabs MCP server in `.mcp.json` (account
-  iriseadvocacy@gmail.com). The key comes from the `ELEVENLABS_API_KEY` environment variable or the environment's
+  globalexecutivemarketing@gmail.com). The key comes from the `ELEVENLABS_API_KEY` environment variable or the environment's
   network secret for `api.elevenlabs.io`. Never commit it or ask for it in chat. Audio output goes to
   `marketing/audio/`, which is gitignored.

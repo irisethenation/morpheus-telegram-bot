@@ -47,7 +47,7 @@ Sovereign, calm, authoritative. Expert and authoritative, raw and honest. Five w
 - Telegram: @MorpheusiRise_bot (sales and trust), Trinity bot (onboarding)
 - Web: https://irise.academy
 - Email: admin@irise.academy
-- ElevenLabs (voice): iriseadvocacy@gmail.com. Voices for Morpheus (calm, low, measured) and Trinity (warm, precise) to be created and named in that account; record the voice IDs here once made.
+- ElevenLabs (voice): globalexecutivemarketing@gmail.com. Voices for Morpheus (calm, low, measured) and Trinity (warm, precise) to be created and named in that account; record the voice IDs here once made.
 - Instagram, TikTok, LinkedIn, X, YouTube, Facebook, Threads: TBD (fill in once connected in Blotato)
 
 ## Universal Voice Rules (apply to every post)
