@@ -16,7 +16,16 @@ This folder is the working area for the Blotato marketing skills and the `irise-
 2. **Connect the Blotato MCP.** `.mcp.json` already declares it. In Claude Code run `/mcp`, choose
    `blotato > Authenticate`, approve in the browser, then restart Claude Code. MCP access needs a paid Blotato plan.
    In the claude.ai web app or Cowork, add it under Customize > Connectors with URL `https://mcp.blotato.com/mcp`.
-3. **Fill the TBD fields** in `brand-brief.md`: your wedge sentence, three stories, and your social handles.
+3. **Connect ElevenLabs** (account: iriseadvocacy@gmail.com). `.mcp.json` runs the official `elevenlabs-mcp`
+   server through `uvx` and reads the key from the `ELEVENLABS_API_KEY` environment variable, never from the repo.
+   - Sign in at https://elevenlabs.io with that account, open Settings > API Keys, create a key named `claude-code`.
+   - Locally: put `ELEVENLABS_API_KEY=...` in your shell profile or a `.env` you load before starting Claude Code
+     (`.env` is gitignored). `uv` must be installed (https://docs.astral.sh/uv/).
+   - Cloud sessions: the key is stored as a network secret for `api.elevenlabs.io` on this repo's environment, so
+     sessions can call the API without the key ever appearing in chat or files.
+   - Generated audio is written to `marketing/audio/` (gitignored). Say `narrate this script in the Morpheus voice`
+     or `clone my voice from marketing/audio/sample.mp3`.
+4. **Fill the TBD fields** in `brand-brief.md`: your wedge sentence, three stories, and your social handles.
 
 ## Daily use
 

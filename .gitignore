@@ -1,0 +1,5 @@
+marketing/audio/*
+!marketing/audio/.gitkeep
+.env
+.env.*
+node_modules/
