@@ -41,6 +41,21 @@ Sequencing: Foundation, Structure, Leverage, Execution.
    the workspace). Assign the Receptionist to the number for inbound. Put the number's id in
    `MORPHEUS_PHONE_NUMBER_ID` (Vercel and `.env`). Outbound calls need this.
 
+## Control Desk (change voice, instructions, information without the dashboard)
+
+`https://morpheus-telegram-bot.vercel.app/admin` is the Morpheus Control Desk. Sign in with the
+`MORPHEUS_ADMIN_KEY` you set in Vercel (a generated value is in the repo's gitignored `.env`). Per agent it lets you:
+
+- edit the first message and system prompt, choose the model and temperature;
+- change the client information (`client_name`, `services`, `service_area`, `deposit_gbp`, and any new variable);
+- pick a voice from the workspace, preview a line, set stability, speed and similarity;
+- add or detach knowledge documents (prices, FAQs, policies) attached to that agent only;
+- run the attached tests and read recent calls with their summaries and transcripts.
+
+Changes go live on the next call. The desk edits only the three Morpheus agents it knows from
+`voice/ids.json` and uses the server-side ElevenLabs key, so no key ever reaches the browser.
+The ElevenLabs dashboard links in `voice/ids.json` remain the full-featured alternative.
+
 ## Structure (per client, 20 minutes)
 
 5. **Onboard a client** by inserting a row in `clients` (slug, spoken name, services, area, deposit).

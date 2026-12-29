@@ -1,11 +1,42 @@
 {
   "version": 2,
   "builds": [
-    { "src": "webhook.js", "use": "@vercel/node" },
-    { "src": "api/voice-tools.js", "use": "@vercel/node" }
+    {
+      "src": "webhook.js",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "api/voice-tools.js",
+      "use": "@vercel/node"
+    },
+    {
+      "src": "api/voice-admin.js",
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": "voice/ids.json"
+      }
+    },
+    {
+      "src": "admin/index.html",
+      "use": "@vercel/static"
+    }
   ],
   "routes": [
-    { "src": "/api/webhook", "dest": "webhook.js" },
-    { "src": "/api/voice-tools", "dest": "api/voice-tools.js" }
+    {
+      "src": "/api/webhook",
+      "dest": "webhook.js"
+    },
+    {
+      "src": "/api/voice-tools",
+      "dest": "api/voice-tools.js"
+    },
+    {
+      "src": "/api/voice-admin",
+      "dest": "api/voice-admin.js"
+    },
+    {
+      "src": "/admin/?",
+      "dest": "admin/index.html"
+    }
   ]
 }

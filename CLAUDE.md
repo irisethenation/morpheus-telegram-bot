@@ -17,6 +17,9 @@ marketing operation for iRise Nation and iRise Academy.
 - The agents call `api/voice-tools.js` (route `/api/voice-tools`) with the `x-morpheus-tool-key` header.
   The key lives in the gitignored `.env` and in Vercel as `MORPHEUS_TOOL_KEY`; never commit it.
 - Tables: `supabase/voice-schema.sql`. Multi-tenant through `client_slug` and dynamic variables.
+- Control Desk: `/admin` (`admin/index.html` + `api/voice-admin.js`), gated by `MORPHEUS_ADMIN_KEY`; it edits
+  prompt, first message, model, client variables, voice and knowledge on the three agents. Mirror prompt
+  changes made there back into `voice/agents/*.md` so provisioning does not overwrite them.
 - Runbook: `voice/README.md`. Demo scenes: `voice/SHOWCASE.md`. Outbound demo: `voice/scripts/call.mjs`
   or `/call` in the Morpheus Telegram bot (operator only).
 - Payment is only by Stripe link; card details, firm prices without a quote, and guarantees are
