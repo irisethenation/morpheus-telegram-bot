@@ -157,12 +157,37 @@ module.exports = async (req, res) => {
       if (cmdMap[command]) {
         const reply = cmdMap[command](firstName);
         await bot.sendMessage(chatId, reply, { parse_mode: 'Markdown' });
+      } else if (command === 'whoami') {
+        await bot.sendMessage(chatId, `Your Telegram chat id is \`${chatId}\`. Set it as OPERATOR_TELEGRAM_CHAT_ID in Vercel to receive booking and lead alerts here.`, { parse_mode: 'Markdown' });
+      } else if (command === 'call' && !isTrinity) {
+        // /call +447700900123 [sales|reception|aftersales] — Morpheus phones the number via ElevenLabs.
+        const parts = text.split(/\s+/).slice(1);
+        const toNumber = (parts[0] || '').replace(/[^\d+]/g, '');
+        const agentKey = (parts[1] || 'sales').toLowerCase();
+        const agentId = {
+          sales: process.env.MORPHEUS_SALES_AGENT_ID,
+          reception: process.env.MORPHEUS_RECEPTION_AGENT_ID,
+          aftersales: process.env.MORPHEUS_AFTERSALES_AGENT_ID,
+        }[agentKey];
+        const operator = (process.env.OPERATOR_TELEGRAM_CHAT_ID || '').trim();
+        if (operator && String(chatId) !== operator) {
+          await bot.sendMessage(chatId, '⚠️ Only the operator can place calls.');
+        } else if (!/^\+\d{8,15}$/.test(toNumber) || !agentId) {
+          await bot.sendMessage(chatId, 'Usage: /call +447700900123 [sales|reception|aftersales]\nNeeds MORPHEUS_*_AGENT_ID, MORPHEUS_PHONE_NUMBER_ID and ELEVENLABS_API_KEY in Vercel.');
+        } else {
+          const call = await axios.post(
+            'https://api.elevenlabs.io/v1/convai/twilio/outbound-call',
+            { agent_id: agentId, agent_phone_number_id: process.env.MORPHEUS_PHONE_NUMBER_ID, to_number: toNumber, call_recording_enabled: true },
+            { headers: { 'xi-api-key': process.env.ELEVENLABS_API_KEY, 'Content-Type': 'application/json' } },
+          );
+          await bot.sendMessage(chatId, `📞 Morpheus (${agentKey}) is calling ${toNumber}.\nTranscript: https://elevenlabs.io/app/agents/history/${call.data.conversation_id}`);
+        }
       } else if (command === 'intake' && !isTrinity) {
         const prompt = `Ambassador ${firstName} has initiated a trust intake consultation. Begin with a sovereign greeting, briefly outline the confidential consultation process, then ask their country of residence as the first question. Be concise and authoritative.`;
         const reply = await askClaude(prompt, systemPrompt, botName);
         await bot.sendMessage(chatId, reply, { parse_mode: 'Markdown' });
       } else {
-        const helpCmd = isTrinity ? '/assess, /pathways, /about' : '/trust, /academy, /pricing, /intake';
+        const helpCmd = isTrinity ? '/assess, /pathways, /about' : '/trust, /academy, /pricing, /intake, /call, /whoami';
         await bot.sendMessage(chatId, `⚠️ Unknown command. Available: ${helpCmd}`);
       }
     } else if (text) {

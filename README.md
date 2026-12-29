@@ -55,7 +55,7 @@ https://morpheus-telegram-bot-xyz123.vercel.app
 
 Set Telegram webhook:
 ```bash
-curl -X POST "https://api.telegram.org/bot8251575468:AAEs0bvHWRAFuC3JoA2oQrGFBpfT9s0TcWs/setWebhook" \
+curl -X POST "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN_MORPHEUS>/setWebhook" \
   -H "Content-Type: application/json" \
   -d '{"url": "https://YOUR-VERCEL-URL.vercel.app/api/webhook"}'
 ```
@@ -99,16 +99,16 @@ I am MORPHEUS — the Sovereign Intelligence of iRise Nation...
 ### Bot not responding?
 ```bash
 # Check webhook status:
-curl "https://api.telegram.org/bot8251575468:AAEs0bvHWRAFuC3JoA2oQrGFBpfT9s0TcWs/getWebhookInfo"
+curl "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN_MORPHEUS>/getWebhookInfo"
 ```
 
 ### Webhook not set?
 ```bash
 # Delete old webhook:
-curl -X POST "https://api.telegram.org/bot8251575468:AAEs0bvHWRAFuC3JoA2oQrGFBpfT9s0TcWs/deleteWebhook"
+curl -X POST "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN_MORPHEUS>/deleteWebhook"
 
 # Set new webhook:
-curl -X POST "https://api.telegram.org/bot8251575468:AAEs0bvHWRAFuC3JoA2oQrGFBpfT9s0TcWs/setWebhook" \
+curl -X POST "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN_MORPHEUS>/setWebhook" \
   -H "Content-Type: application/json" \
   -d '{"url": "https://YOUR-VERCEL-URL.vercel.app/api/webhook"}'
 ```

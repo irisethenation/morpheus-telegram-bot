@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morpheus Control Desk</title>
+<style>
+  :root { --bg:#0e0f12; --panel:#16181d; --line:#262a33; --ink:#e8e9ec; --dim:#9aa0ab; --gold:#e3b341; --ok:#5fcf80; --bad:#ff6b6b; --font: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 var(--font); }
+  header { display:flex; align-items:center; gap:16px; padding:18px 28px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:18px; margin:0; letter-spacing:.02em; }
+  header h1 span { color:var(--gold); }
+  header .spacer { flex:1; }
+  main { max-width:1100px; margin:0 auto; padding:24px 28px 80px; display:grid; gap:20px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px 22px; }
+  section h2 { margin:0 0 12px; font-size:14px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); }
+  label { display:block; font-size:13px; color:var(--dim); margin:12px 0 6px; }
+  input, select, textarea { width:100%; background:#0b0c0f; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font:inherit; }
+  textarea { min-height:140px; resize:vertical; line-height:1.45; }
+  textarea.prompt { min-height:420px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:13px; }
+  .row { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; align-items:center; }
+  button { background:var(--gold); color:#141414; border:0; border-radius:8px; padding:10px 16px; font:inherit; font-weight:600; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  button:disabled { opacity:.5; cursor:default; }
+  .status { font-size:13px; color:var(--dim); }
+  .status.ok { color:var(--ok); } .status.bad { color:var(--bad); }
+  .kv { display:grid; grid-template-columns: 180px 1fr; gap:8px 12px; align-items:center; }
+  .kv input { margin:0; }
+  .list { display:grid; gap:8px; }
+  .item { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font-size:14px; }
+  .item a { color:var(--gold); text-decoration:none; }
+  .muted { color:var(--dim); font-size:13px; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:999px; border:1px solid var(--line); font-size:12px; color:var(--dim); margin-left:6px; }
+  #gate { max-width:420px; margin:80px auto; }
+  .hidden { display:none !important; }
+  code { background:#0b0c0f; padding:1px 6px; border-radius:4px; font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Morpheus</span> Control Desk</h1>
+  <div class="spacer"></div>
+  <select id="agentSelect" class="hidden" style="width:280px"></select>
+  <a id="talkLink" class="hidden" href="#" target="_blank" rel="noopener"><button class="secondary" type="button">Talk to this agent</button></a>
+  <a id="dashLink" class="hidden" href="#" target="_blank" rel="noopener"><button class="secondary" type="button">ElevenLabs dashboard</button></a>
+</header>
+
+<main>
+  <section id="gate">
+    <h2>Sign in</h2>
+    <p class="muted">Enter the admin key set as <code>MORPHEUS_ADMIN_KEY</code> in Vercel. It stays in this tab only.</p>
+    <label for="adminKey">Admin key</label>
+    <input id="adminKey" type="password" autocomplete="current-password">
+    <div class="actions"><button id="enter" type="button">Open the desk</button><span id="gateStatus" class="status"></span></div>
+  </section>
+
+  <div id="desk" class="hidden" style="display:grid; gap:20px">
+    <section>
+      <h2>Instructions</h2>
+      <label for="firstMessage">First message (what Morpheus says first)</label>
+      <textarea id="firstMessage" style="min-height:70px"></textarea>
+      <label for="prompt">System prompt (personality, environment, tone, goal, tools, guardrails)</label>
+      <textarea id="prompt" class="prompt"></textarea>
+      <div class="row">
+        <div><label for="llm">Model</label>
+          <select id="llm">
+            <option value="claude-haiku-5-5">claude-haiku-5-5 (fast, default)</option>
+            <option value="claude-sonnet-5-5">claude-sonnet-5-5 (smarter, slower)</option>
+            <option value="gpt-5.4-mini">gpt-5.4-mini</option>
+            <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+            <option value="deepseek-v41-flash">deepseek-v41-flash (cheapest)</option>
+          </select></div>
+        <div><label for="temperature">Temperature (0 = steady, 1 = loose)</label><input id="temperature" type="number" min="0" max="1" step="0.05"></div>
+      </div>
+      <div class="actions"><button id="saveInstructions" type="button">Save instructions</button><span id="instrStatus" class="status"></span></div>
+    </section>
+
+    <section>
+      <h2>Client information (dynamic variables)</h2>
+      <p class="muted">These fill the <code>{{placeholders}}</code> in the prompt and first message. Change them here to run Morpheus for another client, or pass them per call.</p>
+      <div id="vars" class="kv"></div>
+      <div class="actions">
+        <button id="addVar" class="secondary" type="button">Add variable</button>
+        <button id="saveVars" type="button">Save client information</button>
+        <span id="varsStatus" class="status"></span>
+      </div>
+    </section>
+
+    <section>
+      <h2>Voice</h2>
+      <div class="row">
+        <div><label for="voiceSelect">Voice</label><select id="voiceSelect"></select></div>
+        <div><label for="voiceId">or voice id</label><input id="voiceId" placeholder="paste a voice_id"></div>
+        <div><label for="ttsModel">Speech model</label>
+          <select id="ttsModel">
+            <option value="eleven_v4_turbo">eleven_v4_turbo (default)</option>
+            <option value="eleven_flash_v2_5">eleven_flash_v2_5 (lowest latency)</option>
+            <option value="eleven_multilingual_v2">eleven_multilingual_v2</option>
+            <option value="eleven_v3_conversational">eleven_v3_conversational (expressive)</option>
+          </select></div>
+      </div>
+      <div class="row">
+        <div><label for="stability">Stability 0 to 1</label><input id="stability" type="number" min="0" max="1" step="0.05"></div>
+        <div><label for="speed">Speed 0.7 to 1.2</label><input id="speed" type="number" min="0.7" max="1.2" step="0.05"></div>
+        <div><label for="similarity">Similarity 0 to 1</label><input id="similarity" type="number" min="0" max="1" step="0.05"></div>
+      </div>
+      <label for="previewText">Preview line</label>
+      <input id="previewText" value="Hello, this is Morpheus, the assistant for GEM The Agency. Have I caught you at an okay time?">
+      <div class="actions">
+        <button id="previewVoice" class="secondary" type="button">Preview</button>
+        <button id="saveVoice" type="button">Save voice</button>
+        <span id="voiceStatus" class="status"></span>
+        <audio id="player" controls class="hidden"></audio>
+      </div>
+    </section>
+
+    <section>
+      <h2>Knowledge (facts Morpheus may use)</h2>
+      <p class="muted">Prices, service details, FAQs, policies. Each document is attached to this agent only. The prompt still decides when to quote a price.</p>
+      <div id="kbList" class="list"></div>
+      <label for="kbName">Document name</label><input id="kbName" placeholder="e.g. Mould pricing guide, January 2027">
+      <label for="kbText">Text</label><textarea id="kbText" placeholder="Plain facts, one per line."></textarea>
+      <div class="actions"><button id="addKb" type="button">Add knowledge</button><span id="kbStatus" class="status"></span></div>
+    </section>
+
+    <section>
+      <h2>Check it still works</h2>
+      <div class="actions">
+        <button id="runTests" class="secondary" type="button">Run attached tests</button>
+        <button id="loadCalls" class="secondary" type="button">Recent calls</button>
+        <span id="testStatus" class="status"></span>
+      </div>
+      <div id="testList" class="list" style="margin-top:12px"></div>
+      <div id="callList" class="list" style="margin-top:12px"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = { key: sessionStorage.getItem('morpheus_admin_key') || '', agents: [], agent: null, voices: [] };
+
+  async function api(action, payload = {}) {
+    const res = await fetch('/api/voice-admin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-morpheus-admin-key': state.key }, body: JSON.stringify({ action, ...payload }) });
+    const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  }
+  const setStatus = (id, msg, ok) => { const el = $(id); el.textContent = msg; el.className = 'status ' + (ok === true ? 'ok' : ok === false ? 'bad' : ''); };
+  const busy = async (btnId, statusId, fn, doneMsg) => { const b = $(btnId); b.disabled = true; setStatus(statusId, 'Working…'); try { await fn(); setStatus(statusId, doneMsg, true); } catch (e) { setStatus(statusId, e.message, false); } finally { b.disabled = false; } };
+
+  async function openDesk() {
+    const data = await api('list_agents');
+    state.agents = data.agents;
+    const sel = $('agentSelect'); sel.innerHTML = '';
+    for (const a of state.agents) { const o = document.createElement('option'); o.value = a.agent_id; o.textContent = a.name; sel.appendChild(o); }
+    $('gate').classList.add('hidden'); $('desk').classList.remove('hidden');
+    ['agentSelect', 'talkLink', 'dashLink'].forEach((id) => $(id).classList.remove('hidden'));
+    sessionStorage.setItem('morpheus_admin_key', state.key);
+    await loadVoices();
+    await loadAgent(sel.value);
+  }
+
+  async function loadAgent(agent_id) {
+    state.agent = state.agents.find((a) => a.agent_id === agent_id);
+    $('talkLink').href = state.agent.talk_url; $('dashLink').href = state.agent.dashboard_url;
+    const a = await api('get_agent', { agent_id });
+    $('firstMessage').value = a.first_message || '';
+    $('prompt').value = a.prompt || '';
+    $('llm').value = a.llm || 'claude-haiku-5-5'; if ($('llm').value !== a.llm) { const o = document.createElement('option'); o.value = a.llm; o.textContent = a.llm; $('llm').appendChild(o); $('llm').value = a.llm; }
+    $('temperature').value = a.temperature ?? 0.3;
+    renderVars(a.dynamic_variables || {});
+    $('voiceId').value = a.voice_id || '';
+    $('voiceSelect').value = a.voice_id || '';
+    $('ttsModel').value = a.tts_model_id || 'eleven_v4_turbo';
+    $('stability').value = a.stability ?? 0.5; $('speed').value = a.speed ?? 1; $('similarity').value = a.similarity_boost ?? 0.8;
+    renderKb(a.knowledge_base || []);
+    $('testList').innerHTML = ''; $('callList').innerHTML = '';
+    ['instrStatus', 'varsStatus', 'voiceStatus', 'kbStatus', 'testStatus'].forEach((id) => setStatus(id, ''));
+  }
+
+  function renderVars(vars) {
+    const box = $('vars'); box.innerHTML = '';
+    for (const [k, v] of Object.entries(vars)) addVarRow(k, v);
+  }
+  function addVarRow(k = '', v = '') {
+    const key = document.createElement('input'); key.value = k; key.placeholder = 'variable_name';
+    const val = document.createElement('input'); val.value = v; val.placeholder = 'value';
+    $('vars').append(key, val);
+  }
+  function readVars() {
+    const inputs = [...$('vars').querySelectorAll('input')]; const out = {};
+    for (let i = 0; i < inputs.length; i += 2) { const k = inputs[i].value.trim(); if (k) out[k] = inputs[i + 1].value; }
+    return out;
+  }
+
+  async function loadVoices() {
+    try {
+      const v = await api('list_voices'); state.voices = v.voices;
+      const sel = $('voiceSelect'); sel.innerHTML = '<option value="">(keep current)</option>';
+      for (const x of state.voices) { const o = document.createElement('option'); o.value = x.voice_id; o.textContent = `${x.name}${x.labels.accent ? ' · ' + x.labels.accent : ''}${x.category ? ' · ' + x.category : ''}`; sel.appendChild(o); }
+    } catch (e) { setStatus('voiceStatus', 'Voice list unavailable: ' + e.message, false); }
+  }
+
+  function renderKb(list) {
+    const box = $('kbList'); box.innerHTML = '';
+    if (!list.length) { box.innerHTML = '<div class="muted">No knowledge documents attached.</div>'; return; }
+    for (const d of list) {
+      const row = document.createElement('div'); row.className = 'item';
+      row.innerHTML = `<span>${d.name}<span class="pill">${d.type}</span></span>`;
+      const btn = document.createElement('button'); btn.className = 'secondary'; btn.textContent = 'Detach';
+      btn.onclick = () => busy('addKb', 'kbStatus', async () => { const r = await api('remove_knowledge', { agent_id: state.agent.agent_id, document_id: d.id }); renderKb(r.knowledge_base); }, 'Detached.');
+      row.appendChild(btn); box.appendChild(row);
+    }
+  }
+
+  $('enter').onclick = async () => { state.key = $('adminKey').value.trim(); setStatus('gateStatus', 'Checking…'); try { await openDesk(); } catch (e) { setStatus('gateStatus', e.message, false); } };
+  $('adminKey').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('enter').click(); });
+  $('agentSelect').onchange = (e) => loadAgent(e.target.value);
+
+  $('saveInstructions').onclick = () => busy('saveInstructions', 'instrStatus', () => api('save_instructions', { agent_id: state.agent.agent_id, prompt: $('prompt').value, first_message: $('firstMessage').value, llm: $('llm').value, temperature: $('temperature').value }), 'Saved. Live on the next call.');
+  $('addVar').onclick = () => addVarRow();
+  $('saveVars').onclick = () => busy('saveVars', 'varsStatus', () => api('save_instructions', { agent_id: state.agent.agent_id, dynamic_variables: readVars() }), 'Client information saved.');
+
+  $('voiceSelect').onchange = (e) => { if (e.target.value) $('voiceId').value = e.target.value; };
+  $('previewVoice').onclick = () => busy('previewVoice', 'voiceStatus', async () => {
+    const voice_id = $('voiceId').value.trim(); if (!voice_id) throw new Error('Pick a voice first.');
+    const r = await api('preview_voice', { voice_id, text: $('previewText').value });
+    const p = $('player'); p.src = `data:${r.mime};base64,${r.audio_base64}`; p.classList.remove('hidden'); await p.play().catch(() => {});
+  }, 'Preview ready.');
+  $('saveVoice').onclick = () => busy('saveVoice', 'voiceStatus', () => api('save_voice', { agent_id: state.agent.agent_id, voice_id: $('voiceId').value.trim(), tts_model_id: $('ttsModel').value, stability: $('stability').value, speed: $('speed').value, similarity_boost: $('similarity').value }), 'Voice saved.');
+
+  $('addKb').onclick = () => busy('addKb', 'kbStatus', async () => { const r = await api('add_knowledge', { agent_id: state.agent.agent_id, name: $('kbName').value.trim(), text: $('kbText').value }); renderKb(r.knowledge_base); $('kbName').value = ''; $('kbText').value = ''; }, 'Knowledge added and attached.');
+
+  $('runTests').onclick = () => busy('runTests', 'testStatus', async () => {
+    const r = await api('run_tests', { agent_id: state.agent.agent_id }); if (!r.ok) throw new Error(r.error);
+    $('testList').innerHTML = `<div class="muted">Running ${r.count} test(s)… results refresh every 20 seconds.</div>`;
+    const poll = async () => { const s = await api('test_summary', { test_invocation_id: r.test_invocation_id }); $('testList').innerHTML = s.runs.map((t) => `<div class="item"><span>${t.test_name}</span><span class="${t.status === 'passed' ? 'status ok' : t.status === 'failed' ? 'status bad' : 'status'}">${t.status}${t.rationale ? ' · ' + t.rationale : ''}</span></div>`).join(''); if (s.runs.some((t) => t.status === 'pending')) setTimeout(poll, 20000); };
+    setTimeout(poll, 20000);
+  }, 'Tests started.');
+  $('loadCalls').onclick = () => busy('loadCalls', 'testStatus', async () => {
+    const r = await api('recent_conversations', { agent_id: state.agent.agent_id });
+    $('callList').innerHTML = r.conversations.length ? r.conversations.map((c) => `<div class="item"><span>${new Date(c.started * 1000).toLocaleString('en-GB')} · ${c.duration_secs || 0}s · ${c.summary || c.status}</span><a href="${c.url}" target="_blank" rel="noopener">transcript</a></div>`).join('') : '<div class="muted">No calls yet.</div>';
+  }, 'Loaded.');
+
+  if (state.key) { $('adminKey').value = state.key; openDesk().catch((e) => setStatus('gateStatus', e.message, false)); }
+})();
+</script>
+</body>
+</html>

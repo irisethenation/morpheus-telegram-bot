@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "blotato": {
+      "type": "http",
+      "url": "https://mcp.blotato.com/mcp"
+    },
+    "elevenlabs": {
+      "type": "http",
+      "url": "https://api.us.elevenlabs.io/v1/mcp"
+    }
+  }
+}
