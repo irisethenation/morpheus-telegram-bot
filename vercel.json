@@ -1,15 +1,11 @@
 {
   "version": 2,
   "builds": [
-    {
-      "src": "webhook.js",
-      "use": "@vercel/node"
-    }
+    { "src": "webhook.js", "use": "@vercel/node" },
+    { "src": "api/voice-tools.js", "use": "@vercel/node" }
   ],
   "routes": [
-    {
-      "src": "/api/webhook",
-      "dest": "webhook.js"
-    }
+    { "src": "/api/webhook", "dest": "webhook.js" },
+    { "src": "/api/voice-tools", "dest": "api/voice-tools.js" }
   ]
 }

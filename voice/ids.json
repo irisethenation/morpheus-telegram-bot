@@ -1,0 +1,50 @@
+{
+  "workspace": "GEM The Agency (globalexecutivemarketing@gmail.com)",
+  "secret": {
+    "name": "morpheus_tool_key",
+    "secret_id": "Wqeh8bsozQc69CbFJvw6"
+  },
+  "tools": {
+    "check_availability": "tool_1201maz6fg0tfzxtn4jwmt91d95h",
+    "book_site_visit": "tool_3201maz6fghrfeybx79kr2swtejj",
+    "create_deposit_link": "tool_5301maz6fh1ee3jsz0n3cqze01ah",
+    "lookup_booking": "tool_1401maz6fhkafgza12j9smn3k5ns",
+    "log_lead": "tool_0501maz6fj2xf6dazyd0xa598j02",
+    "record_aftersales": "tool_9201maz6fjjwfmh963wt8aqa6svq",
+    "send_confirmation_email": "tool_4501maz6fk3dey8aq88r4arg2wda"
+  },
+  "agents": {
+    "sales": {
+      "agent_id": "agent_5601maz6h5zae1rt99jjjrk9je9j",
+      "main_branch_id": "agtbrch_4401maz6h6w9fc5bgz11srh8r5pa",
+      "name": "Morpheus \u2014 Sales Closer (GEM)",
+      "talk_url": "https://elevenlabs.io/app/talk-to?agent_id=agent_5601maz6h5zae1rt99jjjrk9je9j",
+      "dashboard_url": "https://elevenlabs.io/app/agents/agents/agent_5601maz6h5zae1rt99jjjrk9je9j"
+    },
+    "reception": {
+      "agent_id": "agent_1501maz6h7g9efy8k6vdp3whaxrv",
+      "main_branch_id": "agtbrch_6001maz6h8hcftyszbfhdfn246q3",
+      "name": "Morpheus \u2014 Receptionist (GEM)",
+      "talk_url": "https://elevenlabs.io/app/talk-to?agent_id=agent_1501maz6h7g9efy8k6vdp3whaxrv",
+      "dashboard_url": "https://elevenlabs.io/app/agents/agents/agent_1501maz6h7g9efy8k6vdp3whaxrv"
+    },
+    "aftersales": {
+      "agent_id": "agent_9601maz6h94see2rk0nnz10v43js",
+      "main_branch_id": "agtbrch_4001maz6h9xvew2shmzheqb36mjs",
+      "name": "Morpheus \u2014 After-sales (GEM)",
+      "talk_url": "https://elevenlabs.io/app/talk-to?agent_id=agent_9601maz6h94see2rk0nnz10v43js",
+      "dashboard_url": "https://elevenlabs.io/app/agents/agents/agent_9601maz6h94see2rk0nnz10v43js"
+    }
+  },
+  "tests": {
+    "sales": "test_3001mb14etf4etnr9bnednvga0vd",
+    "reception": "test_7501mb14etrxe2zt58xm702xznys",
+    "aftersales": "test_3701mb14ev2ff6cac67maz0e56zg"
+  },
+  "phone_numbers": {},
+  "voice": {
+    "voice_id": "JT6JlLsNCIFkPtexGwcM",
+    "name": "Grant - Warm British, Deep and Natural"
+  },
+  "llm": "claude-haiku-5-5"
+}

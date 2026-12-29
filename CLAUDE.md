@@ -8,6 +8,20 @@ marketing operation for iRise Nation and iRise Academy.
 - Entry point: `webhook.js`, routed by `?bot=morpheus|trinity`. LLM calls go through OpenRouter.
 - Secrets live in Vercel environment variables only. Never commit tokens, and never paste them into the README.
 
+## Voice system (ElevenLabs agents)
+
+- Three Morpheus agents live in the GEM The Agency ElevenLabs workspace: Sales Closer, Receptionist,
+  After-sales. Specs are the source of truth: `voice/agents/*.md` (prompts), `voice/agents/agents.json`,
+  `voice/tools/tools.json`. Live ids and talk links: `voice/ids.json`. Re-sync with
+  `node voice/scripts/provision.mjs`; never edit prompts only in the dashboard.
+- The agents call `api/voice-tools.js` (route `/api/voice-tools`) with the `x-morpheus-tool-key` header.
+  The key lives in the gitignored `.env` and in Vercel as `MORPHEUS_TOOL_KEY`; never commit it.
+- Tables: `supabase/voice-schema.sql`. Multi-tenant through `client_slug` and dynamic variables.
+- Runbook: `voice/README.md`. Demo scenes: `voice/SHOWCASE.md`. Outbound demo: `voice/scripts/call.mjs`
+  or `/call` in the Morpheus Telegram bot (operator only).
+- Payment is only by Stripe link; card details, firm prices without a quote, and guarantees are
+  blocked by prompt and guardrail. Keep that when editing prompts.
+
 ## Marketing stack
 
 - Front door: the `irise-marketing` skill (`.claude/skills/irise-marketing/SKILL.md`). It routes work through the

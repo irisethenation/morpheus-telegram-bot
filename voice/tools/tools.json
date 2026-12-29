@@ -1,0 +1,111 @@
+{
+  "endpoint": "https://morpheus-telegram-bot.vercel.app/api/voice-tools",
+  "secret_name": "morpheus_tool_key",
+  "header": "x-morpheus-tool-key",
+  "tools": [
+    {
+      "name": "check_availability",
+      "description": "Get the next two open site-visit slots for this client. Call this BEFORE offering any day or time, then offer exactly the two slots returned as a two-choice question. Pass urgency 'urgent' for emergency callouts to get next-day slots.",
+      "properties": {
+        "postcode": { "type": "string", "description": "The property postcode the caller gave, if known." },
+        "urgency": { "type": "string", "description": "urgent for emergency callouts and same-day jobs, otherwise standard.", "enum": ["urgent", "standard"] }
+      },
+      "required": [],
+      "assignments": [
+        { "dynamic_variable": "slot_1_iso", "value_path": "slots.0.slot_iso" },
+        { "dynamic_variable": "slot_2_iso", "value_path": "slots.1.slot_iso" }
+      ]
+    },
+    {
+      "name": "book_site_visit",
+      "description": "Book the site visit or quote visit the caller chose. Call it the moment they pick one of the two offered slots, with every detail captured. Returns the booking reference and whether the confirmation email was sent; then ask the caller to confirm the email arrived.",
+      "properties": {
+        "name": { "type": "string", "description": "The caller's full name as confirmed on the call." },
+        "phone": { "type": "string", "description": "Best contact phone number, digits as spoken, UK format accepted." },
+        "email": { "type": "string", "description": "Email address for the confirmation, spelled back and confirmed." },
+        "postcode": { "type": "string", "description": "Property postcode, uppercase." },
+        "service": { "type": "string", "description": "The service being quoted or visited, e.g. mould treatment, EICR, extension quote." },
+        "caller_type": { "type": "string", "description": "landlord, tenant, agent, homeowner or business.", "enum": ["landlord", "tenant", "agent", "homeowner", "business"] },
+        "urgency": { "type": "string", "description": "urgent or standard.", "enum": ["urgent", "standard"] },
+        "slot_iso": { "type": "string", "description": "The slot_iso value of the slot the caller chose, exactly as returned by check_availability." },
+        "notes": { "type": "string", "description": "Access arrangements, rooms affected, severity, anything the engineer should know. Empty if none." }
+      },
+      "required": ["name", "phone", "postcode", "service", "slot_iso"],
+      "assignments": [{ "dynamic_variable": "booking_ref", "value_path": "booking_ref" }]
+    },
+    {
+      "name": "create_deposit_link",
+      "description": "Create and email a secure Stripe payment link for a deposit or callout fee, which secures urgent work (emergency locksmith, urgent plumber, urgent electrician, same-day jobs) or a mould treatment day after a written quote is accepted. Never take card details on the call; use this instead.",
+      "properties": {
+        "name": { "type": "string", "description": "The caller's name." },
+        "email": { "type": "string", "description": "Email the link is sent to, confirmed on the call." },
+        "phone": { "type": "string", "description": "Best contact phone number." },
+        "amount_gbp": { "type": "number", "description": "Deposit amount in pounds, e.g. 150." },
+        "service": { "type": "string", "description": "What the deposit is for, e.g. urgent plumber callout." },
+        "booking_ref": { "type": "string", "description": "The booking reference if a visit was already booked, otherwise empty." },
+        "description": { "type": "string", "description": "One line shown on the payment page, e.g. 'Urgent plumber callout deposit, SE15'." }
+      },
+      "required": ["amount_gbp", "email"],
+      "assignments": [{ "dynamic_variable": "payment_ref", "value_path": "booking_ref" }]
+    },
+    {
+      "name": "lookup_booking",
+      "description": "Find an existing booking by booking reference, phone number or email. Call this first whenever the caller mentions an existing appointment, a reference, or an engineer visit, before saying anything about it.",
+      "properties": {
+        "booking_ref": { "type": "string", "description": "The booking reference the caller read out, e.g. GEM-4F2A, or empty." },
+        "phone": { "type": "string", "description": "The caller's phone number, or empty." },
+        "email": { "type": "string", "description": "The caller's email, or empty." }
+      },
+      "required": [],
+      "assignments": [{ "dynamic_variable": "found_booking_ref", "value_path": "booking_ref" }]
+    },
+    {
+      "name": "log_lead",
+      "description": "Record a lead, message, tenant report or callback request for the team, and alert the operator. Call on every call that does not end in a booking, and for any message or follow-up job. Include the real blocker in the caller's words.",
+      "properties": {
+        "name": { "type": "string", "description": "Caller's name, or empty." },
+        "phone": { "type": "string", "description": "Best phone number, or empty." },
+        "email": { "type": "string", "description": "Email, or empty." },
+        "postcode": { "type": "string", "description": "Property postcode, or empty." },
+        "service": { "type": "string", "description": "Service of interest, or empty." },
+        "caller_type": { "type": "string", "description": "landlord, tenant, agent, homeowner or business.", "enum": ["landlord", "tenant", "agent", "homeowner", "business"] },
+        "urgency": { "type": "string", "description": "urgent or standard.", "enum": ["urgent", "standard"] },
+        "stage": { "type": "string", "description": "enquiry, qualified, tenant_report, message, or lost.", "enum": ["enquiry", "qualified", "tenant_report", "message", "lost"] },
+        "blocker": { "type": "string", "description": "The main objection or reason no booking was made, in the caller's words. Empty if none." },
+        "summary": { "type": "string", "description": "One or two sentences the team needs to act on this." },
+        "callback_requested": { "type": "boolean", "description": "True if the caller asked for a human to call them back." }
+      },
+      "required": ["summary"],
+      "assignments": []
+    },
+    {
+      "name": "record_aftersales",
+      "description": "Record the after-sales check-in before ending the call: satisfaction score, any issue, whether they want a callback, review consent and any further work they mentioned. Sends the review link by email when consent is true.",
+      "properties": {
+        "booking_ref": { "type": "string", "description": "The booking reference for the completed job, or empty." },
+        "name": { "type": "string", "description": "Customer name." },
+        "phone": { "type": "string", "description": "Customer phone, or empty." },
+        "email": { "type": "string", "description": "Customer email for the review link, confirmed on the call, or empty." },
+        "satisfaction": { "type": "integer", "description": "Satisfaction from 1 to 5 as the customer gave it." },
+        "issue": { "type": "string", "description": "What is wrong, where and since when, in the customer's words. Empty if nothing." },
+        "wants_callback": { "type": "boolean", "description": "True if the customer wants the team to call back about an issue." },
+        "review_consent": { "type": "boolean", "description": "True if the customer agreed to receive a review link." },
+        "upsell_interest": { "type": "string", "description": "Further work they mentioned wanting, e.g. EICR on the second flat. Empty if none." }
+      },
+      "required": ["satisfaction"],
+      "assignments": []
+    },
+    {
+      "name": "send_confirmation_email",
+      "description": "Send or resend a written confirmation or summary to the caller's email: a booking recap, a complaint summary, or what happens next when no booking was made.",
+      "properties": {
+        "email": { "type": "string", "description": "Recipient email, confirmed on the call." },
+        "name": { "type": "string", "description": "Recipient name." },
+        "subject": { "type": "string", "description": "Short subject line." },
+        "summary": { "type": "string", "description": "The body in plain sentences: what was agreed and what happens next." }
+      },
+      "required": ["email", "summary"],
+      "assignments": []
+    }
+  ]
+}

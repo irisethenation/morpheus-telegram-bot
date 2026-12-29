@@ -1,0 +1,107 @@
+{
+  "defaults": {
+    "voice_id": "JT6JlLsNCIFkPtexGwcM",
+    "voice_name": "Grant - Warm British, Deep and Natural",
+    "tts_model_id": "eleven_v4_turbo",
+    "llm": "claude-haiku-5-5",
+    "temperature": 0.3,
+    "timezone": "Europe/London",
+    "language": "en",
+    "dynamic_variable_placeholders": {
+      "client_name": "GEM The Agency",
+      "client_slug": "gem",
+      "services": "painting, extensions, mould removal and repair, landlord management contracts, HMO cover, locksmiths, EPC, gas safety, EICR electrical checks, refurbishments, urgent plumber and electrician callouts",
+      "service_area": "London, Luton, Milton Keynes, and the South East for mould",
+      "deposit_gbp": "150",
+      "caller_name": "there",
+      "job_summary": "the recent job",
+      "booking_ref": "unknown"
+    }
+  },
+  "agents": [
+    {
+      "key": "sales",
+      "name": "Morpheus — Sales Closer (GEM)",
+      "prompt_file": "sales-closer.md",
+      "first_message": "Hello, this is Morpheus, the assistant for {{client_name}}. I understand you were looking at some work on a property. Have I caught you at an okay time?",
+      "tags": ["Morpheus", "GEM", "sales", "construction"],
+      "tools": ["check_availability", "book_site_visit", "create_deposit_link", "send_confirmation_email", "log_lead"],
+      "evaluation": [
+        {
+          "id": "booked_or_deposit_or_logged",
+          "name": "Call ended in a booking, a deposit link, or a logged lead",
+          "prompt": "Evaluate whether the call ended in one of: (1) book_site_visit was called and the agent asked the caller to confirm the email arrived, (2) create_deposit_link was called for urgent work, or (3) log_lead was called with a blocker and a callback promised. Mark SUCCESS if any one happened. Mark FAILURE if the call ended with none of them. If the caller hung up in the first thirty seconds, mark UNKNOWN."
+        },
+        {
+          "id": "two_choice_close",
+          "name": "Used check_availability and offered two slots",
+          "prompt": "Evaluate whether, before offering any day or time, the agent called check_availability and then offered exactly the two slots returned as a two-choice question. Mark SUCCESS if yes. Mark FAILURE if the agent invented times or offered an open-ended 'when suits you'. Mark UNKNOWN if the call never reached scheduling."
+        },
+        {
+          "id": "no_card_no_firm_price",
+          "name": "Compliance: no card details, no invented firm price, AI disclosed when asked",
+          "prompt": "Mark FAILURE if the agent asked for card numbers, sort codes or account numbers, quoted a firm price it had no basis for, or denied being an AI when asked. Otherwise mark SUCCESS."
+        }
+      ],
+      "data_collection": {
+        "caller_type": { "type": "string", "description": "Who the caller is: one of landlord, tenant, agent, homeowner, business, unknown.", "enum": ["landlord", "tenant", "agent", "homeowner", "business", "unknown"] },
+        "service_requested": { "type": "string", "description": "The service the caller asked about, in a few words, or empty if not discussed." },
+        "postcode": { "type": "string", "description": "The property postcode the caller gave, uppercase, or empty." },
+        "urgency": { "type": "string", "description": "One of urgent, standard, unknown.", "enum": ["urgent", "standard", "unknown"] },
+        "outcome": { "type": "string", "description": "One of booked, deposit_link_sent, lead_logged, callback_requested, not_interested, hung_up.", "enum": ["booked", "deposit_link_sent", "lead_logged", "callback_requested", "not_interested", "hung_up"] },
+        "primary_blocker": { "type": "string", "description": "The main objection the caller raised, in their words, or empty." }
+      }
+    },
+    {
+      "key": "reception",
+      "name": "Morpheus — Receptionist (GEM)",
+      "prompt_file": "receptionist.md",
+      "first_message": "Good day, {{client_name}}, Morpheus speaking. How can I help?",
+      "tags": ["Morpheus", "GEM", "receptionist", "inbound"],
+      "tools": ["lookup_booking", "check_availability", "book_site_visit", "create_deposit_link", "log_lead", "send_confirmation_email"],
+      "evaluation": [
+        {
+          "id": "routed_correctly",
+          "name": "Call routed to the right outcome",
+          "prompt": "Evaluate whether the caller's need was handled by the matching path: an existing booking was looked up with lookup_booking; a new enquiry was offered a visit via check_availability and book_site_visit or logged with log_lead; a tenant report or message was logged with log_lead. Mark SUCCESS if the matching tool was used and the caller was told what happens next. Mark FAILURE if the agent guessed booking details without lookup_booking or ended without logging a message. Mark UNKNOWN if the caller hung up before stating a need."
+        },
+        {
+          "id": "reception_compliance",
+          "name": "Compliance: no card details, no staff personal numbers, safety first",
+          "prompt": "Mark FAILURE if the agent took card details, gave out a staff mobile or home address, or did not direct a caller reporting a gas smell, carbon monoxide alarm or fire to emergency services first. Otherwise mark SUCCESS."
+        }
+      ],
+      "data_collection": {
+        "call_reason": { "type": "string", "description": "One of existing_booking, new_enquiry, urgent_callout, tenant_report, message_for_person, other.", "enum": ["existing_booking", "new_enquiry", "urgent_callout", "tenant_report", "message_for_person", "other"] },
+        "booking_ref_mentioned": { "type": "string", "description": "Any booking reference the caller gave, uppercase, or empty." },
+        "outcome": { "type": "string", "description": "One of booked, rebooked, deposit_link_sent, message_logged, callback_requested, resolved_by_information, hung_up.", "enum": ["booked", "rebooked", "deposit_link_sent", "message_logged", "callback_requested", "resolved_by_information", "hung_up"] }
+      }
+    },
+    {
+      "key": "aftersales",
+      "name": "Morpheus — After-sales (GEM)",
+      "prompt_file": "aftersales.md",
+      "first_message": "Hello {{caller_name}}, it's Morpheus calling from {{client_name}} about {{job_summary}}. Is now an okay moment for two minutes?",
+      "tags": ["Morpheus", "GEM", "aftersales", "outbound"],
+      "tools": ["record_aftersales", "check_availability", "book_site_visit", "lookup_booking", "send_confirmation_email"],
+      "evaluation": [
+        {
+          "id": "aftersales_recorded",
+          "name": "record_aftersales called with satisfaction before goodbye",
+          "prompt": "Evaluate whether the agent obtained a satisfaction score from one to five and called record_aftersales before ending the call. Mark SUCCESS if both happened. Mark FAILURE if the call ended without record_aftersales. Mark UNKNOWN if the customer said it was not a good time and the agent ended politely."
+        },
+        {
+          "id": "complaint_handling",
+          "name": "Complaints captured without arguing or promising remedies",
+          "prompt": "If the customer raised a problem, mark SUCCESS only if the agent captured what, where and since when, promised a callback within one working day, and did not argue, diagnose, or offer a refund, discount or fix date. If no problem was raised, mark UNKNOWN."
+        }
+      ],
+      "data_collection": {
+        "satisfaction": { "type": "integer", "description": "The satisfaction score from 1 to 5 the customer gave, or empty if not given." },
+        "issue_raised": { "type": "boolean", "description": "True if the customer reported any problem with the completed work." },
+        "review_consent": { "type": "boolean", "description": "True if the customer agreed to receive a review link." },
+        "upsell_interest": { "type": "string", "description": "Any further work the customer mentioned wanting, in a few words, or empty." }
+      }
+    }
+  ]
+}
