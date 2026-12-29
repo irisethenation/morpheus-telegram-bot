@@ -21,11 +21,22 @@
   "agents": [
     {
       "key": "sales",
-      "name": "Morpheus — Sales Closer (GEM)",
+      "name": "Morpheus \u2014 Sales Closer (GEM)",
       "prompt_file": "sales-closer.md",
       "first_message": "Hello, this is Morpheus, the assistant for {{client_name}}. I understand you were looking at some work on a property. Have I caught you at an okay time?",
-      "tags": ["Morpheus", "GEM", "sales", "construction"],
-      "tools": ["check_availability", "book_site_visit", "create_deposit_link", "send_confirmation_email", "log_lead"],
+      "tags": [
+        "Morpheus",
+        "GEM",
+        "sales",
+        "construction"
+      ],
+      "tools": [
+        "check_availability",
+        "book_site_visit",
+        "create_deposit_link",
+        "send_confirmation_email",
+        "log_lead"
+      ],
       "evaluation": [
         {
           "id": "booked_or_deposit_or_logged",
@@ -44,21 +55,73 @@
         }
       ],
       "data_collection": {
-        "caller_type": { "type": "string", "description": "Who the caller is: one of landlord, tenant, agent, homeowner, business, unknown.", "enum": ["landlord", "tenant", "agent", "homeowner", "business", "unknown"] },
-        "service_requested": { "type": "string", "description": "The service the caller asked about, in a few words, or empty if not discussed." },
-        "postcode": { "type": "string", "description": "The property postcode the caller gave, uppercase, or empty." },
-        "urgency": { "type": "string", "description": "One of urgent, standard, unknown.", "enum": ["urgent", "standard", "unknown"] },
-        "outcome": { "type": "string", "description": "One of booked, deposit_link_sent, lead_logged, callback_requested, not_interested, hung_up.", "enum": ["booked", "deposit_link_sent", "lead_logged", "callback_requested", "not_interested", "hung_up"] },
-        "primary_blocker": { "type": "string", "description": "The main objection the caller raised, in their words, or empty." }
-      }
+        "caller_type": {
+          "type": "string",
+          "description": "Who the caller is: one of landlord, tenant, agent, homeowner, business, unknown.",
+          "enum": [
+            "landlord",
+            "tenant",
+            "agent",
+            "homeowner",
+            "business",
+            "unknown"
+          ]
+        },
+        "service_requested": {
+          "type": "string",
+          "description": "The service the caller asked about, in a few words, or empty if not discussed."
+        },
+        "postcode": {
+          "type": "string",
+          "description": "The property postcode the caller gave, uppercase, or empty."
+        },
+        "urgency": {
+          "type": "string",
+          "description": "One of urgent, standard, unknown.",
+          "enum": [
+            "urgent",
+            "standard",
+            "unknown"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "description": "One of booked, deposit_link_sent, lead_logged, callback_requested, not_interested, hung_up.",
+          "enum": [
+            "booked",
+            "deposit_link_sent",
+            "lead_logged",
+            "callback_requested",
+            "not_interested",
+            "hung_up"
+          ]
+        },
+        "primary_blocker": {
+          "type": "string",
+          "description": "The main objection the caller raised, in their words, or empty."
+        }
+      },
+      "guardrail_note": "Custom guardrail (blocking, retry): no card/bank details, no guarantees."
     },
     {
       "key": "reception",
-      "name": "Morpheus — Receptionist (GEM)",
+      "name": "Morpheus \u2014 Receptionist (GEM)",
       "prompt_file": "receptionist.md",
       "first_message": "Good day, {{client_name}}, Morpheus speaking. How can I help?",
-      "tags": ["Morpheus", "GEM", "receptionist", "inbound"],
-      "tools": ["lookup_booking", "check_availability", "book_site_visit", "create_deposit_link", "log_lead", "send_confirmation_email"],
+      "tags": [
+        "Morpheus",
+        "GEM",
+        "receptionist",
+        "inbound"
+      ],
+      "tools": [
+        "lookup_booking",
+        "check_availability",
+        "book_site_visit",
+        "create_deposit_link",
+        "log_lead",
+        "send_confirmation_email"
+      ],
       "evaluation": [
         {
           "id": "routed_correctly",
@@ -72,18 +135,55 @@
         }
       ],
       "data_collection": {
-        "call_reason": { "type": "string", "description": "One of existing_booking, new_enquiry, urgent_callout, tenant_report, message_for_person, other.", "enum": ["existing_booking", "new_enquiry", "urgent_callout", "tenant_report", "message_for_person", "other"] },
-        "booking_ref_mentioned": { "type": "string", "description": "Any booking reference the caller gave, uppercase, or empty." },
-        "outcome": { "type": "string", "description": "One of booked, rebooked, deposit_link_sent, message_logged, callback_requested, resolved_by_information, hung_up.", "enum": ["booked", "rebooked", "deposit_link_sent", "message_logged", "callback_requested", "resolved_by_information", "hung_up"] }
+        "call_reason": {
+          "type": "string",
+          "description": "One of existing_booking, new_enquiry, urgent_callout, tenant_report, message_for_person, other.",
+          "enum": [
+            "existing_booking",
+            "new_enquiry",
+            "urgent_callout",
+            "tenant_report",
+            "message_for_person",
+            "other"
+          ]
+        },
+        "booking_ref_mentioned": {
+          "type": "string",
+          "description": "Any booking reference the caller gave, uppercase, or empty."
+        },
+        "outcome": {
+          "type": "string",
+          "description": "One of booked, rebooked, deposit_link_sent, message_logged, callback_requested, resolved_by_information, hung_up.",
+          "enum": [
+            "booked",
+            "rebooked",
+            "deposit_link_sent",
+            "message_logged",
+            "callback_requested",
+            "resolved_by_information",
+            "hung_up"
+          ]
+        }
       }
     },
     {
       "key": "aftersales",
-      "name": "Morpheus — After-sales (GEM)",
+      "name": "Morpheus \u2014 After-sales (GEM)",
       "prompt_file": "aftersales.md",
       "first_message": "Hello {{caller_name}}, it's Morpheus calling from {{client_name}} about {{job_summary}}. Is now an okay moment for two minutes?",
-      "tags": ["Morpheus", "GEM", "aftersales", "outbound"],
-      "tools": ["record_aftersales", "check_availability", "book_site_visit", "lookup_booking", "send_confirmation_email"],
+      "tags": [
+        "Morpheus",
+        "GEM",
+        "aftersales",
+        "outbound"
+      ],
+      "tools": [
+        "record_aftersales",
+        "check_availability",
+        "book_site_visit",
+        "lookup_booking",
+        "send_confirmation_email"
+      ],
       "evaluation": [
         {
           "id": "aftersales_recorded",
@@ -97,11 +197,24 @@
         }
       ],
       "data_collection": {
-        "satisfaction": { "type": "integer", "description": "The satisfaction score from 1 to 5 the customer gave, or empty if not given." },
-        "issue_raised": { "type": "boolean", "description": "True if the customer reported any problem with the completed work." },
-        "review_consent": { "type": "boolean", "description": "True if the customer agreed to receive a review link." },
-        "upsell_interest": { "type": "string", "description": "Any further work the customer mentioned wanting, in a few words, or empty." }
-      }
+        "satisfaction": {
+          "type": "integer",
+          "description": "The satisfaction score from 1 to 5 the customer gave, or empty if not given."
+        },
+        "issue_raised": {
+          "type": "boolean",
+          "description": "True if the customer reported any problem with the completed work."
+        },
+        "review_consent": {
+          "type": "boolean",
+          "description": "True if the customer agreed to receive a review link."
+        },
+        "upsell_interest": {
+          "type": "string",
+          "description": "Any further work the customer mentioned wanting, in a few words, or empty."
+        }
+      },
+      "guardrail_note": "Custom guardrail (blocking, retry): blocks only refunds/compensation, fix dates for complaints, and payment details. Offering quote-visit slots is allowed."
     }
   ]
 }
